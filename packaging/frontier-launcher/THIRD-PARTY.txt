@@ -39,3 +39,12 @@ No game files are part of this package: you must supply your own GDK title direc
 
 RenoDX (https://github.com/clshortfuse/renodx), MIT License, Copyright (c) 2023-2026 Carlos Lopez (clshortfuse) and
 RenoDX Contributors: the tone mapping methodology (RenoDRT) and grading conventions used by the HDR shaders.
+
+Meritline (https://github.com/iamdopamine/Meritline), installed separately by packaging\fetch-meritline.ps1
+into bin\mods\Achievements.dll under the MIT License (v1.6.0):
+    Achievement names and conditions are based on community GTA Wiki content, CC BY-SA 3.0.
+    Achievement artwork belongs to its respective copyright holders and is not covered by the MIT License.
+    Button prompt artwork is based on Figma Community resources listed in the Meritline README.
+    Bundled MinHook and font notices accompany the DLL in bin\mods\.
+    Built on the original achievement implementation by SumoNoir / Sumo1433 (larp-achievements).
+    Not affiliated with, endorsed by, or sponsored by Microsoft, Xbox, Sony, PlayStation, Rockstar Games or Take-Two Interactive.

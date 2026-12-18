@@ -1,5 +1,17 @@
 # larp-more-better v0.6.3
 
+## LMB Build Fix
+
+This source tree starts from larp-more-better v0.6.3 (GPL-3.0-or-later, engine commit `e605cbd`) and adds:
+
+- **Fed-heap copy compaction** in `crates/larp-gpu/src/heapcopies.rs`, called from `Host::small_and_heap_send` in `crates/larp-gpu/src/host.rs`. It cuts a send's fed-heap copies into disjoint chunks by the last writer of each byte, behind `LARP_HEAP_COPY_COMPACT=1`. Ported from Bandaid (`https://github.com/dasidk/bandaid`, GPL-3.0-or-later). Shader sources, shader cache format and shader cache keys are unchanged.
+- **Launcher packaging settings** in `packaging/frontier-launcher/`: Xbox button prompts, native mouse and keyboard controls turned off (turn them back on in F10 -> Controls), FPS overlay off, and `LARP_HEAP_COPY_COMPACT = 1` in `env.ini`.
+- **Meritline achievements packaging** in `packaging/fetch-meritline.ps1`. Run `powershell -NoProfile -ExecutionPolicy Bypass -File packaging\fetch-meritline.ps1 -TargetDir <release folder>` to download Meritline v1.6.0 `Achievements.dll` and its license and notice files from the pinned GitHub release into `<release folder>\bin\mods\`, with SHA-256 verification (`7835657778bcb8a937870736f707af32d21a57dd2bceff053882e760b8f5ccf3`). The engine's built-in mods loader loads it at startup.
+
+No larp executables, game dumps, saves, caches, or logs are part of this repository. You must supply your own legally owned Xbox Series (GDK) title files.
+
+Meritline (`https://github.com/iamdopamine/Meritline`, v1.6.0) is a separate MIT-licensed project; its achievement data is based on community GTA Wiki content (CC BY-SA 3.0), its achievement artwork belongs to its respective copyright holders, and bundled notice files for MinHook and fonts are installed with the DLL. Credits to IamDopamine, SumoNoir / Sumo1433, and the Meritline contributors.
+
 General-purpose Windows x64 compatibility and translation runtime for Xbox Series (GDK) titles.
 
 [Download for Windows x64](https://git.gtahub.st/larp-more-better/larp-more-better/releases/download/v0.6.3/larp-more-better-v0.6.3-universal.zip) | [Release notes](https://git.gtahub.st/larp-more-better/larp-more-better/releases/tag/v0.6.3) | [GitHub mirror](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.6.3) | [GPL-3.0 corresponding source](https://git.gtahub.st/larp-more-better/larp-more-better/archive/v0.6.3.zip)
