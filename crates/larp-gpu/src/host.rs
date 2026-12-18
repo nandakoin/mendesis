@@ -354,6 +354,44 @@ impl Spans {
     }
 }
 
+// Ported from `bandaid-main` (`bandaid-main.zip`, SHA-256
+// `85CA1F0BE599C4011C2664C1334362CDF98AE16A822D21D275FDEB425E00A6D4`,
+// GPL-3.0): `host.rs:345-374`. Host submission only; not part of the shader
+// cache key. Off by default.
+/// `LARP_HEAP_COPY_COMPACT=1` (off by default): a send's fed-heap copies cut to the last writer of each
+/// byte ([`crate::heapcopies::plan`]): disjoint, so they make one run of [`copy_runs`], in place of runs that
+/// end where a copy meets an earlier one. The card buffer ends with the same bytes.
+pub(crate) fn heap_copy_compact() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("LARP_HEAP_COPY_COMPACT").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("fed heap: a send's copies cut to the last writer of each byte, one list (LARP_HEAP_COPY_COMPACT=1)");
+        }
+        on
+    })
+}
+
+/// The fed heap's copies of one send for [`heap_copy_compact`], each `(offset in its upload buffer, at in the
+/// card buffer, len)`: disjoint chunks, each byte from its last writer, in order of their place in the card
+/// buffer, as `(copy, offset, at, len)`. `None` (a copy of no bytes, or one whose end overflows) leaves the
+/// copies as they are.
+pub(crate) fn compact_feed(copies: &[(u64, u64, u64)]) -> Option<Vec<(usize, u64, u64, u64)>> {
+    let chunks = crate::heapcopies::plan(copies.len(), |i| (copies[i].1, copies[i].2))?;
+    if copies.iter().any(|c| c.0.checked_add(c.2).is_none()) {
+        return None;
+    }
+    Some(
+        chunks
+            .into_iter()
+            .map(|chunk| {
+                let c = &copies[chunk.copy];
+                (chunk.copy, c.0 + chunk.skip, c.1 + chunk.skip, chunk.len)
+            })
+            .collect(),
+    )
+}
+
 /// The copies `copies` in the order they were taken, as the copy
 /// queue's runs: indices into `copies`, in order. The same bytes are the
 /// same offsets of the same buffer (the destinations are buffers of their
@@ -9748,16 +9786,37 @@ impl Host {
                 });
             }
             if let Some((ref queued, ref buffer)) = heap {
-                for q in queued {
-                    copies.push(CopyRef {
-                        class: CopyClass::Heap,
-                        to: buffer,
-                        from: &q.buffer,
-                        offset: q.offset,
-                        at: q.at,
-                        len: q.len,
-                        shadow: None,
-                    });
+                // `LARP_HEAP_COPY_COMPACT=1`: the fed heap's copies cut to the last writer of each byte.
+                let compacted = (queued.len() > 1 && heap_copy_compact())
+                    .then(|| compact_feed(&queued.iter().map(|q| (q.offset, q.at, q.len)).collect::<Vec<_>>()))
+                    .flatten();
+                match compacted {
+                    Some(chunks) => {
+                        for (i, offset, at, len) in chunks {
+                            copies.push(CopyRef {
+                                class: CopyClass::Heap,
+                                to: buffer,
+                                from: &queued[i].buffer,
+                                offset,
+                                at,
+                                len,
+                                shadow: None,
+                            });
+                        }
+                    }
+                    None => {
+                        for q in queued {
+                            copies.push(CopyRef {
+                                class: CopyClass::Heap,
+                                to: buffer,
+                                from: &q.buffer,
+                                offset: q.offset,
+                                at: q.at,
+                                len: q.len,
+                                shadow: None,
+                            });
+                        }
+                    }
                 }
             }
             self.copy_send_refs(number, &copies);

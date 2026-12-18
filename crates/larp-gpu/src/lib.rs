@@ -38,6 +38,7 @@ pub mod cardmem;
 mod hostmem;
 mod poolheap;
 pub mod heapfeed;
+mod heapcopies;
 pub(crate) mod heapahead;
 pub mod inplace;
 /// What ends the host's render passes, counted.
